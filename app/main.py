@@ -25,9 +25,6 @@ class WarehouseItemDB(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-# Создание таблиц в базе данных
-Base.metadata.create_all(bind=engine)
-
 # ============================================================================
 # Pydantic Models
 # ============================================================================
@@ -67,6 +64,18 @@ class WarehouseItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+from contextlib import asynccontextmanager
+
+# ============================================================================
+# Lifespan
+# ============================================================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Создание таблиц в базе данных при запуске
+    Base.metadata.create_all(bind=engine)
+    yield
+
 # ============================================================================
 # FastAPI Application
 # ============================================================================
@@ -74,7 +83,8 @@ class WarehouseItem(BaseModel):
 app = FastAPI(
     title="Warehouse Management API",
     description="API для управления товарами на складе",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # ============================================================================
