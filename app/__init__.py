@@ -1,0 +1,1 @@
+# FastAPI Warehouse Management Application

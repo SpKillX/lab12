@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 from datetime import datetime
 
@@ -39,8 +39,8 @@ class WarehouseItem(BaseModel):
     created_at: datetime = Field(..., description="Дата создания")
     updated_at: datetime = Field(..., description="Дата обновления")
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "id": 1,
                 "name": "Ноутбук Dell",
@@ -53,6 +53,7 @@ class WarehouseItem(BaseModel):
                 "updated_at": "2026-05-15T10:30:00"
             }
         }
+    )
 
 
 # ============================================================================
