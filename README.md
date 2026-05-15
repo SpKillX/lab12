@@ -12,42 +12,74 @@
 
 # Warehouse Management API
 
-Полнофункциональное FastAPI приложение для управления товарами на складе с CRUD операциями.
+Полнофункциональное FastAPI приложение для управления товарами на складе с CRUD операциями и интеграцией с PostgreSQL.
 
 ## Возможности
 
-✅ **CRUD операции**: Create, Read, Update, Delete
-✅ **Валидация данных**: Pydantic с type hints
-✅ **Обработка ошибок**: HTTP 404, 400 статусы
-✅ **Уникальность SKU**: Проверка при создании и обновлении
-✅ **Бизнес-логика**: Валидация зарезервированного количества
-✅ **Документация**: Автоматическая Swagger/OpenAPI документация
+✅ **CRUD операции**: Create, Read, Update, Delete.
+✅ **База данных**: Интеграция с PostgreSQL через SQLAlchemy.
+✅ **Контейнеризация**: Полная поддержка Docker и Docker Compose.
+✅ **Валидация данных**: Использование Pydantic для строгой типизации и валидации.
+✅ **Тестирование**: Набор асинхронных тестов с использованием pytest.
+✅ **Документация**: Автоматическая Swagger/OpenAPI документация.
 
-## Установка
+## Переменные окружения
+
+Для конфигурации приложения используются следующие переменные (можно задать в `.env` файле):
+
+| Переменная | Описание | Значение по умолчанию |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | URL подключения к основной БД PostgreSQL | `postgresql://postgres:postgres@localhost:5432/warehouse` |
+| `DATABASE_URL_TEST` | URL подключения к тестовой БД PostgreSQL | `postgresql://postgres:postgres@localhost:5432/warehouse_test` |
+| `POSTGRES_USER` | Имя пользователя PostgreSQL (для Docker) | `postgres` |
+| `POSTGRES_PASSWORD` | Пароль пользователя PostgreSQL (для Docker) | `postgres` |
+| `POSTGRES_DB` | Название основной базы данных (для Docker) | `warehouse` |
+
+## Установка и запуск
+
+### С использованием Docker (Рекомендуется)
+
+Это самый простой способ запустить всё окружение (приложение + базу данных) одной командой:
 
 ```bash
-# Установка зависимостей
-pip install -r requirements.txt
+docker-compose up --build
 ```
+Приложение будет доступно по адресу `http://localhost:8000`.
 
-## Запуск приложения
+### Локальный запуск
+
+1. **Установка зависимостей:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. **Настройка базы данных:**
+   Убедитесь, что PostgreSQL запущен, и выполните скрипт инициализации тестовой базы:
+   ```bash
+   python setup_test_db.py
+   ```
+
+3. **Запуск приложения:**
+   ```bash
+   python app/main.py
+   ```
+
+## Тестирование
+
+Для запуска тестов используется `pytest`. Тесты требуют наличия базы данных, указанной в `DATABASE_URL_TEST`.
 
 ```bash
-# Запуск на localhost:8000
-python -m uvicorn app.main:app --reload
-
-# Или напрямую
-python app/main.py
+pytest
 ```
 
-## Доступные эндпоинты
+## Описание API эндпоинтов
 
-### 1. Получить все товары
-```http
-GET /items
-```
+### Товары (`/items`)
 
-**Ответ (200 OK):**
+#### 1. Получить все товары
+`GET /items`
+
+**Пример ответа (200 OK):**
 ```json
 [
   {
@@ -58,20 +90,20 @@ GET /items
     "quantity": 15,
     "location": "A-101",
     "reserved_quantity": 3,
-    "created_at": "2026-05-15T10:30:00",
-    "updated_at": "2026-05-15T10:30:00"
+    "created_at": "2026-05-15T10:30:00Z",
+    "updated_at": "2026-05-15T10:30:00Z"
   }
 ]
 ```
 
-### 2. Создать новый товар
-```http
-POST /items
-Content-Type: application/json
+#### 2. Создать новый товар
+`POST /items`
 
+**Пример запроса:**
+```json
 {
   "name": "Монитор Samsung",
-  "sku": "SAMSUNG-24-UHD",
+  "sku": "SAM-24-UHD",
   "category": "Электроника",
   "quantity": 25,
   "location": "B-205",
@@ -79,202 +111,58 @@ Content-Type: application/json
 }
 ```
 
-**Ответ (201 Created):**
+**Пример ответа (201 Created):**
 ```json
 {
-  "id": 1,
+  "id": 2,
   "name": "Монитор Samsung",
-  "sku": "SAMSUNG-24-UHD",
+  "sku": "SAM-24-UHD",
   "category": "Электроника",
   "quantity": 25,
   "location": "B-205",
   "reserved_quantity": 5,
-  "created_at": "2026-05-15T10:35:22.123456",
-  "updated_at": "2026-05-15T10:35:22.123456"
+  "created_at": "2026-05-15T12:00:00Z",
+  "updated_at": "2026-05-15T12:00:00Z"
 }
 ```
 
-### 3. Получить товар по ID
-```http
-GET /items/1
-```
+#### 3. Обновить товар
+`PUT /items/{item_id}`
 
-**Ответ (200 OK):**
+**Пример запроса:**
 ```json
 {
-  "id": 1,
-  "name": "Монитор Samsung",
-  "sku": "SAMSUNG-24-UHD",
-  "category": "Электроника",
-  "quantity": 25,
-  "location": "B-205",
-  "reserved_quantity": 5,
-  "created_at": "2026-05-15T10:35:22.123456",
-  "updated_at": "2026-05-15T10:35:22.123456"
+  "quantity": 30,
+  "reserved_quantity": 10
 }
 ```
 
-**Ошибка (404 Not Found):**
-```json
-{
-  "detail": "Товар с ID 999 не найден"
-}
-```
+#### 4. Удалить товар
+`DELETE /items/{item_id}`
+Возвращает `24 No Content` при успешном удалении.
 
-### 4. Обновить товар
-```http
-PUT /items/1
-Content-Type: application/json
+### Служебные эндпоинты
 
-{
-  "quantity": 20,
-  "location": "B-206",
-  "reserved_quantity": 2
-}
-```
-
-**Ответ (200 OK):**
-```json
-{
-  "id": 1,
-  "name": "Монитор Samsung",
-  "sku": "SAMSUNG-24-UHD",
-  "category": "Электроника",
-  "quantity": 20,
-  "location": "B-206",
-  "reserved_quantity": 2,
-  "created_at": "2026-05-15T10:35:22.123456",
-  "updated_at": "2026-05-15T10:40:15.654321"
-}
-```
-
-### 5. Удалить товар
-```http
-DELETE /items/1
-```
-
-**Ответ (204 No Content)** - нет тела ответа
-
-## Примеры cURL
-
-```bash
-# Получить все товары
-curl http://localhost:8000/items
-
-# Создать товар
-curl -X POST http://localhost:8000/items \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Клавиатура Logitech",
-    "sku": "LOGITECH-MX-KEYS",
-    "category": "Периферия",
-    "quantity": 50,
-    "location": "C-110",
-    "reserved_quantity": 10
-  }'
-
-# Получить товар с ID 1
-curl http://localhost:8000/items/1
-
-# Обновить товар
-curl -X PUT http://localhost:8000/items/1 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "quantity": 45
-  }'
-
-# Удалить товар
-curl -X DELETE http://localhost:8000/items/1
-```
-
-## Валидация
-
-### Валидация при создании/обновлении:
-
-1. **quantity >= 0** - количество не может быть отрицательным
-2. **reserved_quantity >= 0** - зарезервированное количество не может быть отрицательным
-3. **reserved_quantity <= quantity** - зарезервированное количество не может превышать общее
-4. **SKU уникален** - артикул должен быть уникальным в системе
-5. **Поля обязательны** - name, sku, category, location должны быть непустыми
-
-### Примеры ошибок валидации:
-
-```json
-// Отрицательное количество
-{
-  "detail": [
-    {
-      "type": "greater_than_equal",
-      "loc": ["body", "quantity"],
-      "msg": "Input should be greater than or equal to 0"
-    }
-  ]
-}
-
-// SKU уже существует
-{
-  "detail": "Товар с артикулом 'DUPLICATE-SKU' уже существует"
-}
-
-// Зарезервированное количество больше доступного
-{
-  "detail": "Зарезервированное количество не может превышать общее количество"
-}
-```
+#### Проверка здоровья
+`GET /health`
+Возвращает статус приложения и общее количество товаров в БД.
 
 ## Интерактивная документация
 
-После запуска приложения откройте в браузере:
-
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI JSON**: http://localhost:8000/openapi.json
-
-## Проверка здоровья приложения
-
-```http
-GET /health
-```
-
-**Ответ:**
-```json
-{
-  "status": "healthy",
-  "items_count": 5
-}
-```
+- **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
+- **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
 
 ## Структура проекта
 
 ```
 lab12/
 ├── app/
-│   └── main.py              # Основное приложение с CRUD эндпоинтами
-├── requirements.txt         # Зависимости проекта
-└── README.md               # Документация
+│   ├── database.py          # Настройка подключения к БД
+│   └── main.py              # Эндпоинты и бизнес-логика
+├── test_main.py             # Интеграционные тесты
+├── setup_test_db.py         # Скрипт инициализации тестовой БД
+├── docker-compose.yml       # Конфигурация Docker сервисов
+├── Dockerfile               # Инструкции по сборке образа
+├── requirements.txt         # Зависимости Python
+└── README.md               # Данная документация
 ```
-
-## Используемые технологии
-
-- **FastAPI** - современный веб-фреймворк для Python
-- **Pydantic** - валидация данных и type hints
-- **Uvicorn** - ASGI сервер
-- **Python 3.8+** - язык программирования
-
-## Возможные расширения
-
-- 📊 Добавить хранилище в базу данных (SQLAlchemy, PostgreSQL)
-- 🔐 Добавить аутентификацию и авторизацию (JWT)
-- 📝 Добавить логирование операций
-- 🧪 Добавить unit-тесты (pytest)
-- 📈 Добавить пагинацию и фильтрацию
-- 🔔 Добавить уведомления при низком запасе
-- 🗂️ Добавить отчеты и аналитику
-
-## Автор
-
-Senior Python Developer
-
-## Лицензия
-
-MIT
